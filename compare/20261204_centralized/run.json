@@ -1,0 +1,52 @@
+{
+  "profile": "config/jetson-flat",
+  "dataset": "cifar10",
+  "model": "simplecnn",
+  "num_params": 188810,
+  "training": {
+    "epochs": 2,
+    "batch_size": 32,
+    "learning_rate": 0.01,
+    "optimizer": "sgd",
+    "momentum": 0.9,
+    "weight_decay": 0.0001
+  },
+  "rounds": 20,
+  "seed": 0,
+  "device": "cpu",
+  "torch": "2.14.1+cpu",
+  "python": "3.10.22",
+  "host": "scoot",
+  "partitions": [
+    {
+      "client_id": "edge_01_internal",
+      "partition_id": 0,
+      "num_examples": 10691
+    },
+    {
+      "client_id": "leaf_01_internal",
+      "partition_id": 1,
+      "num_examples": 8878
+    },
+    {
+      "client_id": "leaf_02",
+      "partition_id": 2,
+      "num_examples": 5305
+    },
+    {
+      "client_id": "edge_02_internal",
+      "partition_id": 3,
+      "num_examples": 9204
+    },
+    {
+      "client_id": "leaf_03_internal",
+      "partition_id": 4,
+      "num_examples": 9857
+    },
+    {
+      "client_id": "leaf_04",
+      "partition_id": 5,
+      "num_examples": 6065
+    }
+  ]
+}

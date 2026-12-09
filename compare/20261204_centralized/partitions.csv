@@ -1,0 +1,7 @@
+client_id,partition_id,num_examples
+edge_01_internal,0,10691
+leaf_01_internal,1,8878
+leaf_02,2,5305
+edge_02_internal,3,9204
+leaf_03_internal,4,9857
+leaf_04,5,6065
