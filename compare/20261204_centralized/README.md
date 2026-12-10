@@ -51,6 +51,7 @@
 |---|---|
 | `link_up_3way` / `link_down_3way` | リンクごとの 1 ラウンドあたり上り / 下り通信量 (PNG + PDF) |
 | `total_20rounds_3way` | 20 ラウンドの総トラヒック量 (上り・下りの積み上げ) |
+| `topology` | シンプルな構成図 (ノード名と線だけ)。`topology_fig.py` で作成 |
 | `accuracy_3way` | テスト精度 vs ラウンド (0〜20) |
 | `results_table.pptx` | 実験結果と目標の表 (1 スライド、計算根拠はノート)。`make_table_pptx.py` で作成 (python-pptx が必要) |
 | `accuracy.csv`, `partitions.csv`, `run.json`, `train.log` | 機械学習（データ集約）の記録 (枚数は FL のイベント記録と一致) |
@@ -63,4 +64,5 @@ source ~/Documents/Dev/hfl_env.sh
 export PYTHONPATH="$(cygpath -w "$LOCALAPPDATA/hfl-test-deps");$PYTHONPATH"   # flwr-datasets と torch
 "$HFL_PYTHON" scripts/centralized_baseline.py --rounds 20 --out compare/20261204_centralized
 "$HFL_PYTHON" compare/20261204_centralized/three_way_figs.py
+"$HFL_PYTHON" compare/20261204_centralized/topology_fig.py
 ```
