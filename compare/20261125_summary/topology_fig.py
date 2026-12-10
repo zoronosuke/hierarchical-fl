@@ -50,7 +50,18 @@ ROLES = {
         "leaf_01": "中継 + 学習", "leaf_02": "学習", "leaf_03": "中継 + 学習", "leaf_04": "学習",
     },
 }
-BW, BH = 1.55, 0.62
+BW, BH = 2.05, 0.62
+HFL_LABEL = "多段の連合学習"
+# 図に出すノード名: サーバ = 1 段目、クライアント<段>-<その段の何個目>
+NAMES = {
+    "global": "サーバ",
+    "edge_01": "クライアント2-1",
+    "edge_02": "クライアント2-2",
+    "leaf_01": "クライアント3-1",
+    "leaf_02": "クライアント3-2",
+    "leaf_03": "クライアント4-1",
+    "leaf_04": "クライアント5-1",
+}
 
 
 def draw_box(ax, nid: str, sub: str | None) -> None:
@@ -59,10 +70,10 @@ def draw_box(ax, nid: str, sub: str | None) -> None:
     ax.add_patch(FancyBboxPatch((x - BW / 2, y - h / 2), BW, h, boxstyle="round,pad=0.02,rounding_size=0.08",
                                 fc=BOX_FILL, ec=BOX_EDGE, lw=1.2, zorder=3))
     if sub:
-        ax.text(x, y + 0.11, f"{nid}（{ip}）", ha="center", va="center", fontsize=11, color=INK, zorder=4)
+        ax.text(x, y + 0.11, f"{NAMES[nid]}（{ip}）", ha="center", va="center", fontsize=11, color=INK, zorder=4)
         ax.text(x, y - 0.15, sub, ha="center", va="center", fontsize=9.5, color=INK2, zorder=4)
     else:
-        ax.text(x, y, f"{nid}（{ip}）", ha="center", va="center", fontsize=11, color=INK, zorder=4)
+        ax.text(x, y, f"{NAMES[nid]}（{ip}）", ha="center", va="center", fontsize=11, color=INK, zorder=4)
 
 
 def endpoints(child: str, parent: str) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -86,9 +97,10 @@ def label_pos(child: str, parent: str) -> tuple[float, float, str]:
     return mx + nx * off, my + ny * off, ("right" if cx < px else "left")
 
 
-def new_ax():
-    fig, ax = plt.subplots(figsize=(8.5, 6.2))
-    ax.set_xlim(0.2, 8.6)
+def new_ax(xlim: tuple[float, float] = (0.2, 8.6)):
+    w = (xlim[1] - xlim[0]) / 8.4 * 8.5
+    fig, ax = plt.subplots(figsize=(w, 6.2))
+    ax.set_xlim(*xlim)
     ax.set_ylim(-1.5, 4.5)
     ax.set_aspect("equal")
     ax.axis("off")
@@ -103,20 +115,20 @@ def save(fig, name: str) -> None:
 
 
 # ---- 図1: リンク名 + モデル数 (両方式)
-fig, ax = new_ax()
+fig, ax = new_ax((-1.6, 9.8))
 for child, parent, nh, nf in LINKS:
     (cx, cy), (px, py) = endpoints(child, parent)
     ax.plot([cx, px], [cy, py], color=LINE, lw=1.6, zorder=1)
     lx, ly, ha = label_pos(child, parent)
-    ax.text(lx, ly + 0.11, f"{child}→{parent}", ha=ha, va="center", fontsize=9.5, color=INK, zorder=5)
-    ax.text(lx, ly - 0.13, f"多段HFL {nh}個 / {FLAT_LABEL} {nf}個", ha=ha, va="center", fontsize=9, color=INK2,
+    ax.text(lx, ly + 0.11, f"{NAMES[child]}→{NAMES[parent]}", ha=ha, va="center", fontsize=9.5, color=INK, zorder=5)
+    ax.text(lx, ly - 0.13, f"{HFL_LABEL} {nh}個 / {FLAT_LABEL} {nf}個", ha=ha, va="center", fontsize=9, color=INK2,
             zorder=5)
 for nid in NODES:
     draw_box(ax, nid, None)
 save(fig, "topology_links")
 
 # ---- 図2/3: 方式ごとの役割 + 線の太さ = モデル数
-for key, label, idx, color in (("hfl", "多段HFL", 0, HFL_C), ("normal", FLAT_LABEL, 1, FLAT_C)):
+for key, label, idx, color in (("hfl", HFL_LABEL, 0, HFL_C), ("normal", FLAT_LABEL, 1, FLAT_C)):
     fig, ax = new_ax()
     for link in LINKS:
         child, parent = link[0], link[1]

@@ -15,6 +15,17 @@ FLAT_LABEL = sys.argv[2] if len(sys.argv) > 2 else "flat FL"
 SUFFIX = sys.argv[3] if len(sys.argv) > 3 else ""
 HFL_C, FLAT_C = "#2a78d6", "#eb6834"
 INK, INK2 = "#0b0b0b", "#52514e"
+HFL_LABEL = "多段の連合学習"
+# 図に出すノード名: サーバ = 1 段目、クライアント<段>-<その段の何個目>
+NAMES = {
+    "global": "サーバ",
+    "edge_01": "クライアント2-1",
+    "edge_02": "クライアント2-2",
+    "leaf_01": "クライアント3-1",
+    "leaf_02": "クライアント3-2",
+    "leaf_03": "クライアント4-1",
+    "leaf_04": "クライアント5-1",
+}
 plt.rcParams.update({
     "font.family": ["Yu Gothic", "Meiryo", "MS Gothic", "sans-serif"],
     "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2,
@@ -28,13 +39,14 @@ with open(OUT / "link_mb_per_round.csv", encoding="utf-8-sig") as fp:
         if row["実験"] == "r300" and row["リンク(子->親)"] != "TOTAL":
             h = float(row["HFL上りMB"]) + float(row["HFL下りMB"])
             f = float(row["flat上りMB"]) + float(row["flat下りMB"])
-            links.append((row["リンク(子->親)"].replace(" -> ", "→"), h, f))
+            child, parent = row["リンク(子->親)"].split(" -> ")
+            links.append((f"{NAMES[child]}→{NAMES[parent]}", h, f))
 
 fig, ax = plt.subplots(figsize=(7.5, 4.2))
 bh = 0.38
 for y, (name, h, f) in enumerate(links):
-    ax.barh(y - bh / 2 - 0.01, h, height=bh, color=HFL_C, label="多段HFL" if y == 0 else None)
-    ax.barh(y + bh / 2 + 0.01, f, height=bh, color=FLAT_C, label="flat FL" if y == 0 else None)
+    ax.barh(y - bh / 2 - 0.01, h, height=bh, color=HFL_C, label=HFL_LABEL if y == 0 else None)
+    ax.barh(y + bh / 2 + 0.01, f, height=bh, color=FLAT_C, label=FLAT_LABEL if y == 0 else None)
     ax.text(h + 0.08, y - bh / 2, f"{h:.2f}", va="center", fontsize=9, color=INK2)
     ax.text(f + 0.08, y + bh / 2, f"{f:.2f}", va="center", fontsize=9, color=INK)
 ax.set_yticks(range(len(links)), [n for n, _, _ in links])
@@ -60,7 +72,7 @@ fig, ax = plt.subplots(figsize=(6.5, 4.2))
 for method, c in (("多段HFL", HFL_C), ("flat FL", FLAT_C)):
     xs = sorted(acc[method])
     ax.plot(xs, [acc[method][r] for r in xs], color=c, lw=2, marker="o", ms=4,
-            label=FLAT_LABEL if method == "flat FL" else method)
+            label=FLAT_LABEL if method == "flat FL" else HFL_LABEL)
 ax.set_xlim(0, R)
 ax.set_xticks(range(0, R + 1, 5))
 ax.set_ylim(0, 0.8)

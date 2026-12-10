@@ -30,6 +30,16 @@ BYTES_PER_EXAMPLE = 32 * 32 * 3 + 1  # uint8 画素 + ラベル 1 B
 N_ROUNDS = 20
 MB = 1_000_000
 ML, FLAT, HFL = "機械学習（データ集約）", "通常の連合学習", "多段の連合学習"
+# 図に出すノード名: サーバ = 1 段目、クライアント<段>-<その段の何個目>
+NAMES = {
+    "global": "サーバ",
+    "edge_01": "クライアント2-1",
+    "edge_02": "クライアント2-2",
+    "leaf_01": "クライアント3-1",
+    "leaf_02": "クライアント3-2",
+    "leaf_03": "クライアント4-1",
+    "leaf_04": "クライアント5-1",
+}
 COLORS = {HFL: "#2a78d6", FLAT: "#eb6834", ML: "#6250d6"}
 UP_C, DOWN_C = "#1baf7a", "#eda100"
 INK, INK2 = "#0b0b0b", "#52514e"
@@ -164,6 +174,11 @@ def save(fig, name: str) -> None:
 
 
 # ---- 図1/2: リンクごとの上り / 下り
+def link_label(link: str) -> str:
+    child, parent = link.split(" -> ")
+    return f"{NAMES[child]}\n→{NAMES[parent]}"
+
+
 def per_link(kind: str, ylabel: str, name: str) -> None:
     fig, ax = plt.subplots(figsize=(9, 4.4))
     w = 0.27
@@ -184,7 +199,7 @@ def per_link(kind: str, ylabel: str, name: str) -> None:
                 color=INK if m == ML else INK2,
             )
     ax.set_xticks(
-        range(len(links)), [ln["link"].replace(" -> ", "\n→") for ln in links], fontsize=9.5
+        range(len(links)), [link_label(ln["link"]) for ln in links], fontsize=9.5
     )
     ax.set_xlabel("リンク（子ノード→親ノード）")
     ax.set_ylabel(ylabel)
@@ -224,7 +239,7 @@ ax.set_xticks(range(len(methods)), [m.replace("（", "\n（") for m in methods])
 ax.set_xlim(-0.6, len(methods) - 0.4)
 ax.set_ylim(0, grand * 1.1)
 ax.set_xlabel("方式")
-ax.set_ylabel(f"{N_ROUNDS}ラウンドの総通信量（全リンク） [MB]")
+ax.set_ylabel(f"{N_ROUNDS}ラウンドの総トラヒック量（全リンク） [MB]")
 ax.legend(loc="upper right", frameon=False)
 save(fig, "total_20rounds_3way")
 
