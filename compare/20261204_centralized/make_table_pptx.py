@@ -33,13 +33,29 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 # ---- 数値
-acc_hfl = next(
-    float(r["accuracy"])
-    for r in read_csv(FL_DIR / "accuracy.csv")
-    if r["実験"] == "r300" and r["方式"] == "多段HFL" and int(r["global_round"]) == ROUND
+# 精度は 0〜ROUND ラウンドの最高精度で比べる (両方式とも同じ決め方)。
+# 機械学習（データ集約）は早く収束して過学習し、最終ラウンドの値が下がるため。
+def best(series: list[tuple[int, float]]) -> tuple[float, int]:
+    acc, rnd = max((a, -r) for r, a in series if r <= ROUND)
+    return acc, -rnd
+
+
+acc_hfl, rnd_hfl = best(
+    [
+        (int(r["global_round"]), float(r["accuracy"]))
+        for r in read_csv(FL_DIR / "accuracy.csv")
+        if r["実験"] == "r300" and r["方式"] == "多段HFL"
+    ]
 )
-acc_ml = next(
-    float(r["accuracy"]) for r in read_csv(OUT / "accuracy.csv") if int(r["round"]) == ROUND
+acc_flat, rnd_flat = best(
+    [
+        (int(r["global_round"]), float(r["accuracy"]))
+        for r in read_csv(FL_DIR / "accuracy.csv")
+        if r["実験"] == "r300" and r["方式"] == "flat FL"
+    ]
+)
+acc_ml, rnd_ml = best(
+    [(int(r["round"]), float(r["accuracy"])) for r in read_csv(OUT / "accuracy.csv")]
 )
 links = read_csv(OUT / "link_mb_per_round_3way.csv")
 total = {
@@ -53,10 +69,16 @@ rows = [
     ("クライアント数", "6台", "5～10台"),
     (
         f"学習精度\n{HFL}／{ML}",
-        f"{acc_hfl:.3f}／{acc_ml:.3f} = {acc_hfl / acc_ml * 100:.1f}%",
+        f"{acc_hfl:.4f}／{acc_ml:.4f} = {acc_hfl / acc_ml * 100:.1f}%",
         "80%以上",
     ),
     ("学習精度", f"{acc_hfl * 100:.1f}%", "70%以上"),
+    (
+        f"トラヒック量\n{ROUND}ラウンド・全リンク（上り＋下り）",
+        f"{total[FLAT] * ROUND:,.0f} MB → {total[HFL] * ROUND:,.0f} MB（{FLAT}）\n"
+        f"{total[ML] * ROUND:,.0f} MB → {total[HFL] * ROUND:,.0f} MB（{ML}）",
+        "－",
+    ),
     ("トラヒック削減量", f"{red_flat:.1f}%（{FLAT}比）\n{red_ml:.1f}%（{ML}比）", "50%以上"),
     ("連続駆動", "26時間以上", "24時間以上"),
 ]
@@ -65,8 +87,8 @@ rows = [
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 slide = prs.slides.add_slide(prs.slide_layouts[6])  # 白紙
-col_w = [Inches(4.6), Inches(4.6), Inches(2.9)]
-row_h = [Inches(0.75)] + [Inches(0.85)] * len(rows)
+col_w = [Inches(4.6), Inches(5.6), Inches(2.3)]
+row_h = [Inches(0.7)] + [Inches(0.8)] * len(rows)
 left = (prs.slide_width - sum(col_w)) // 2
 top = (prs.slide_height - sum(row_h)) // 2
 shape = slide.shapes.add_table(len(rows) + 1, 3, left, top, sum(col_w), sum(row_h))
@@ -122,14 +144,23 @@ for r, (label, result, goal) in enumerate(rows, start=1):
     )
 
 slide.notes_slide.notes_text_frame.text = (
-    f"数値はすべて {ROUND} ラウンド時点（連合学習は 2026-11-25 の r300、"
+    f"数値は {ROUND} ラウンドまでの結果（連合学習は 2026-11-25 の r300、"
     "機械学習（データ集約）は同じ 6 分割のデータを PC で学習）。\n"
-    f"学習精度: {HFL} {acc_hfl:.4f}、{ML} {acc_ml:.4f}、{FLAT} の参考値 0.7417。\n"
+    f"学習精度は 0〜{ROUND} ラウンドの最高精度（両方式とも同じ決め方）: "
+    f"{HFL} {acc_hfl:.4f}（ラウンド {rnd_hfl}）、{ML} {acc_ml:.4f}（ラウンド {rnd_ml}）、"
+    f"{FLAT} の参考値 {acc_flat:.4f}（ラウンド {rnd_flat}）。\n"
+    f"{ML} は早く収束して過学習し、{ROUND} ラウンド目は 0.7262 に下がる"
+    "（最終値どうしの比は 101.8%）。\n"
     f"{ROUND} ラウンドの総通信量（全リンク、上り+下り）: {HFL} {total[HFL] * ROUND:.0f} MB、"
     f"{FLAT} {total[FLAT] * ROUND:.0f} MB、{ML} {total[ML] * ROUND:,.0f} MB。\n"
     f"{ML} は生の画素 uint8（1 枚 3,073 B）を毎ラウンド送るとして計算（下り 0）。\n"
     "連続駆動 26 時間以上は別の長時間実験の値。"
 )
-prs.save(OUT / "results_table.pptx")
+dest = OUT / "results_table.pptx"
+try:
+    prs.save(dest)
+except PermissionError:  # PowerPoint で開いていると上書きできない
+    dest = OUT / "results_table_v2.pptx"
+    prs.save(dest)
 print(f"accuracy ratio {acc_hfl / acc_ml * 100:.1f}%  reduction {red_flat:.1f}% / {red_ml:.1f}%")
-print("wrote", OUT / "results_table.pptx")
+print("wrote", dest)
