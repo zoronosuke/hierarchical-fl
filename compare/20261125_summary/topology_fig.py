@@ -50,7 +50,7 @@ ROLES = {
         "leaf_01": "中継 + 学習", "leaf_02": "学習", "leaf_03": "中継 + 学習", "leaf_04": "学習",
     },
 }
-BW, BH = 2.05, 0.62
+BW, BH = 1.7, 0.62
 HFL_LABEL = "多段の連合学習"
 # 図に出すノード名: サーバ = 1 段目、クライアント<段>-<その段の何個目>
 NAMES = {
@@ -65,15 +65,15 @@ NAMES = {
 
 
 def draw_box(ax, nid: str, sub: str | None) -> None:
-    x, y, ip = NODES[nid]
+    x, y, _ = NODES[nid]
     h = BH if sub else BH * 0.8
     ax.add_patch(FancyBboxPatch((x - BW / 2, y - h / 2), BW, h, boxstyle="round,pad=0.02,rounding_size=0.08",
                                 fc=BOX_FILL, ec=BOX_EDGE, lw=1.2, zorder=3))
     if sub:
-        ax.text(x, y + 0.11, f"{NAMES[nid]}（{ip}）", ha="center", va="center", fontsize=11, color=INK, zorder=4)
+        ax.text(x, y + 0.11, NAMES[nid], ha="center", va="center", fontsize=11, color=INK, zorder=4)
         ax.text(x, y - 0.15, sub, ha="center", va="center", fontsize=9.5, color=INK2, zorder=4)
     else:
-        ax.text(x, y, f"{NAMES[nid]}（{ip}）", ha="center", va="center", fontsize=11, color=INK, zorder=4)
+        ax.text(x, y, NAMES[nid], ha="center", va="center", fontsize=11, color=INK, zorder=4)
 
 
 def endpoints(child: str, parent: str) -> tuple[tuple[float, float], tuple[float, float]]:
