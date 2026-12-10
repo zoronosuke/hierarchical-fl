@@ -29,7 +29,7 @@ PROFILE = "config/jetson-flat"
 BYTES_PER_EXAMPLE = 32 * 32 * 3 + 1  # uint8 画素 + ラベル 1 B
 N_ROUNDS = 20
 MB = 1_000_000
-ML, FLAT, HFL = "中央学習", "通常FL", "多段HFL"
+ML, FLAT, HFL = "機械学習（データ集約）", "通常の連合学習", "多段の連合学習"
 COLORS = {HFL: "#2a78d6", FLAT: "#eb6834", ML: "#6250d6"}
 UP_C, DOWN_C = "#1baf7a", "#eda100"
 INK, INK2 = "#0b0b0b", "#52514e"
@@ -114,7 +114,7 @@ methods = [ML, FLAT, HFL]
 with open(OUT / "link_mb_per_round_3way.csv", "w", newline="", encoding="utf-8-sig") as fp:
     w = csv.writer(fp)
     w.writerow(
-        ["リンク(子->親)", "中央学習の枚数"]
+        ["リンク(子->親)", f"{ML}の枚数"]
         + [f"{m}上りMB" for m in methods]
         + [f"{m}下りMB" for m in methods]
     )
@@ -141,9 +141,10 @@ for m in methods:
 ml_t, fl_t, hfl_t = (sum(totals[m]) for m in methods)
 lines += [
     "",
-    f"中央学習 / 通常FL = {ml_t / fl_t:.1f} 倍、中央学習 / 多段HFL = {ml_t / hfl_t:.1f} 倍",
-    f"多段HFL は中央学習より {(1 - hfl_t / ml_t) * 100:.1f}% 少ない、"
-    f"通常FL は {(1 - fl_t / ml_t) * 100:.1f}% 少ない",
+    f"{ML} / {FLAT} = {ml_t / fl_t:.1f} 倍、{ML} / {HFL} = {ml_t / hfl_t:.1f} 倍",
+    f"{HFL} は {ML} より {(1 - hfl_t / ml_t) * 100:.1f}% 少ない、"
+    f"{FLAT} は {(1 - fl_t / ml_t) * 100:.1f}% 少ない、"
+    f"{HFL} は {FLAT} より {(1 - hfl_t / fl_t) * 100:.1f}% 少ない",
     "",
 ]
 for rnd in (10, 20):
@@ -219,7 +220,7 @@ for x, m in enumerate(methods):
         fontsize=10,
         color=INK,
     )
-ax.set_xticks(range(len(methods)), methods)
+ax.set_xticks(range(len(methods)), [m.replace("（", "\n（") for m in methods])
 ax.set_xlim(-0.6, len(methods) - 0.4)
 ax.set_ylim(0, grand * 1.1)
 ax.set_xlabel("方式")
